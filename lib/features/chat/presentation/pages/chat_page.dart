@@ -21,12 +21,16 @@ import '../widgets/reply_quote.dart';
 /// Global realtime chat. Anyone signed in can read and post; messages stream in
 /// live via Supabase Realtime.
 class ChatPage extends StatelessWidget {
-  const ChatPage({super.key});
+  const ChatPage({super.key, this.room = 'global'});
+
+  /// The chat room to show. The app only has the global room; tests use their
+  /// own so they never touch its messages or encryption key.
+  final String room;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<ChatBloc>(
-      create: (_) => getIt<ChatBloc>()..add(const ChatStarted()),
+      create: (_) => getIt<ChatBloc>()..add(ChatStarted(room: room)),
       child: const _ChatView(),
     );
   }
@@ -177,7 +181,9 @@ class _ChatViewState extends State<_ChatView> {
                       return ErrorView(
                         message: state.errorMessage ?? 'Could not load chat.',
                         onRetry: () =>
-                            context.read<ChatBloc>().add(const ChatStarted()),
+                            context.read<ChatBloc>().add(
+                              ChatStarted(room: context.read<ChatBloc>().room),
+                            ),
                       );
                     case ChatStatus.success:
                     case ChatStatus.failure:
@@ -306,6 +312,17 @@ class _ChatHeader extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          const Spacer(),
+          Icon(LucideIcons.lockKeyhole,
+              size: 13, color: surfaces.secondaryText),
+          const SizedBox(width: 4),
+          Text(
+            'End-to-end encrypted',
+            style: AppTypography.inter(
+              size: AppTypography.xs,
+              color: surfaces.secondaryText,
             ),
           ),
         ],

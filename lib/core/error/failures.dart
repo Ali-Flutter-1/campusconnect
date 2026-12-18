@@ -32,3 +32,11 @@ class CacheFailure extends Failure {
 class AuthFailure extends Failure {
   const AuthFailure([super.message = 'Please sign in to continue.']);
 }
+
+/// This device does not hold the encryption key the action needs yet. Usually
+/// temporary: another member's device shares it automatically.
+class EncryptionFailure extends Failure {
+  const EncryptionFailure([
+    super.message = 'Waiting for the chat encryption key.',
+  ]);
+}

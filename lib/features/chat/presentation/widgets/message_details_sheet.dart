@@ -142,6 +142,18 @@ class _MessageDetailsSheet extends StatelessWidget {
               label: 'Status',
               value: _status,
             ),
+            if (!message.isDeleted && !message.local)
+              _DetailRow(
+                icon: message.encrypted
+                    ? LucideIcons.lockKeyhole
+                    : LucideIcons.lockOpen,
+                label: 'Encryption',
+                value: !message.encrypted
+                    ? 'Not encrypted (sent before encryption)'
+                    : message.locked
+                        ? 'End-to-end encrypted · key not received yet'
+                        : 'End-to-end encrypted',
+              ),
             if (message.replyTo != null)
               _DetailRow(
                 icon: LucideIcons.reply,
