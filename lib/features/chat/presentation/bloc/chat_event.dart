@@ -116,3 +116,8 @@ class _ChatSyncResult extends ChatEvent {
   @override
   List<Object?> get props => [result.id, result.outcome];
 }
+
+/// New decryption keys arrived (internal; raised by a resync change).
+class _ChatKeysArrived extends ChatEvent {
+  const _ChatKeysArrived();
+}

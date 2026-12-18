@@ -28,6 +28,9 @@ import 'features/announcements/domain/usecases/toggle_interactions.dart';
 import 'features/announcements/presentation/bloc/announcements_bloc.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/chat/data/datasources/chat_remote_data_source.dart';
+import 'features/chat/data/e2ee/chat_cipher.dart';
+import 'features/chat/data/e2ee/chat_key_manager.dart';
+import 'features/chat/data/e2ee/key_vault.dart';
 import 'features/chat/data/repositories/chat_repository_impl.dart';
 import 'features/chat/domain/repositories/chat_repository.dart';
 import 'features/chat/domain/usecases/chat_usecases.dart';
@@ -262,8 +265,22 @@ void _registerHome() {
 }
 
 void _registerChat() {
+  // End-to-end encryption: device keys live in Android secure storage.
+  getIt.registerLazySingleton<KeyVault>(() => const SecureKeyVault());
+  getIt.registerLazySingleton(() => ChatCipher());
+  getIt.registerLazySingleton<ChatKeyManager>(
+    () => SupabaseChatKeyManager(
+      getIt<SupabaseClient>(),
+      getIt<KeyVault>(),
+      getIt<ChatCipher>(),
+    ),
+  );
   getIt.registerLazySingleton<ChatRemoteDataSource>(
-    () => ChatRemoteDataSourceImpl(getIt<SupabaseClient>()),
+    () => ChatRemoteDataSourceImpl(
+      getIt<SupabaseClient>(),
+      getIt<ChatKeyManager>(),
+      getIt<ChatCipher>(),
+    ),
   );
   getIt.registerLazySingleton<ChatRepository>(
     () => ChatRepositoryImpl(getIt<ChatRemoteDataSource>(), getIt<NetworkInfo>()),

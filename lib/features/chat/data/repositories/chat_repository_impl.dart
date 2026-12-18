@@ -80,6 +80,8 @@ class ChatRepositoryImpl implements ChatRepository {
       return const Right(unit);
     } on AuthException catch (e) {
       return Left(AuthFailure(e.message));
+    } on EncryptionKeyException catch (e) {
+      return Left(EncryptionFailure(e.message));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     }

@@ -100,6 +100,23 @@ class MessageBubble extends StatelessWidget {
                   ),
                 ],
               )
+            else if (message.locked)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(LucideIcons.lockKeyhole, size: 13, color: metaColor),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      'Waiting for the encryption key…',
+                      style: AppTypography.inter(
+                        size: AppTypography.base,
+                        color: metaColor,
+                      ).copyWith(fontStyle: FontStyle.italic),
+                    ),
+                  ),
+                ],
+              )
             else
               Text(
                 message.content,

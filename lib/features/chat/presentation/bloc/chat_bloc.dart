@@ -54,6 +54,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<ChatDeleteRequested>(_onDeleteRequested);
     on<ChatReactionToggled>(_onReactionToggled);
     on<_ChatSyncResult>(_onSyncResult);
+    on<_ChatKeysArrived>(_onKeysArrived);
   }
 
   final GetMessages _getMessages;
@@ -69,6 +70,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   StreamSubscription<ReactionChange>? _reactionSub;
   StreamSubscription<SyncResult>? _syncSub;
   String _room = 'global';
+
+  /// The room this bloc is showing (set by [ChatStarted]).
+  String get room => _room;
 
   Future<void> _onStarted(ChatStarted event, Emitter<ChatState> emit) async {
     _room = event.room;
@@ -159,7 +163,35 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
               .where((m) => m.id != event.change.id)
               .toList(),
         ));
+      case ChatChangeKind.resync:
+        add(const _ChatKeysArrived());
     }
+  }
+
+  /// New decryption keys reached this device: fetch the loaded messages again
+  /// so locked ones open, and flush any sends that were waiting for a key.
+  Future<void> _onKeysArrived(
+    _ChatKeysArrived event,
+    Emitter<ChatState> emit,
+  ) async {
+    unawaited(_sync.processPending());
+    final loaded = state.messages.where((m) => !m.local).length;
+    final result = await _getMessages(GetMessagesParams(
+      room: _room,
+      limit: loaded.clamp(AppConstants.pageSize, 200),
+    ));
+    result.fold(
+      (_) => null, // Keep what is shown; the next change retries.
+      (fresh) {
+        final byId = {for (final m in fresh) m.id: m};
+        emit(state.copyWith(
+          messages: [
+            for (final m in state.messages)
+              byId[m.id]?.copyWith(reactions: m.reactions) ?? m,
+          ],
+        ));
+      },
+    );
   }
 
   void _onMessageReceived(ChatMessage incoming, Emitter<ChatState> emit) {
@@ -370,7 +402,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }
 
   void _onEditStarted(ChatEditStarted event, Emitter<ChatState> emit) {
-    if (!state.isMine(event.message) || event.message.isDeleted) return;
+    if (!state.isMine(event.message) ||
+        event.message.isDeleted ||
+        event.message.locked) {
+      return;
+    }
     emit(state.copyWith(clearComposerTarget: true));
     emit(state.copyWith(editing: event.message));
   }

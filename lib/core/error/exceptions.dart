@@ -33,3 +33,17 @@ class AuthException implements Exception {
   @override
   String toString() => 'AuthException: $message';
 }
+
+/// Thrown when an end-to-end encrypted action needs a key this device does not
+/// hold yet (e.g. a new device waiting for another member to share the room
+/// key). Usually temporary.
+class EncryptionKeyException implements Exception {
+  const EncryptionKeyException([
+    this.message = 'Waiting for the chat encryption key.',
+  ]);
+
+  final String message;
+
+  @override
+  String toString() => 'EncryptionKeyException: $message';
+}

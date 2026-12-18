@@ -284,4 +284,50 @@ void main() {
 
     expect(state.messages.first.pending, isFalse);
   });
+
+  group('end-to-end encryption', () {
+    final locked = ChatMessage(
+      id: 'm2',
+      senderId: 'u2',
+      senderName: 'Sam',
+      content: '',
+      room: 'global',
+      createdAt: DateTime(2026, 1, 1, 10),
+      encrypted: true,
+      locked: true,
+    );
+
+    test('a resync re-fetches so locked messages open, and flushes the outbox',
+        () async {
+      when(() => getMessages(any()))
+          .thenAnswer((_) async => Right([locked, mine]));
+      when(() => sync.processPending()).thenAnswer((_) async {});
+      final bloc = await started();
+      expect(bloc.state.messages.first.locked, isTrue);
+
+      final opened = locked.copyWith(content: 'see you at 5', locked: false);
+      when(() => getMessages(any()))
+          .thenAnswer((_) async => Right([opened, mine]));
+      bloc.add(const ChatMessageChanged(ChatChange.resync()));
+      final state = await bloc.stream.firstWhere(
+        (s) => !s.messages.first.locked,
+      );
+
+      expect(state.messages.first.content, 'see you at 5');
+      verify(() => sync.processPending()).called(1);
+    });
+
+    test('a locked message cannot be edited', () async {
+      final mineLocked = locked.copyWith();
+      when(() => getCurrentUserId()).thenReturn('u2');
+      when(() => getMessages(any()))
+          .thenAnswer((_) async => Right([mineLocked]));
+      final bloc = await started();
+
+      bloc.add(ChatEditStarted(mineLocked));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.editing, isNull);
+    });
+  });
 }

@@ -39,6 +39,8 @@ class ChatMessage extends Equatable {
     this.pending = false,
     this.failed = false,
     this.local = false,
+    this.encrypted = false,
+    this.locked = false,
   });
 
   final String id;
@@ -74,6 +76,14 @@ class ChatMessage extends Equatable {
   /// instead of — the echo.
   final bool local;
 
+  /// Stored end-to-end encrypted (as opposed to a plaintext message sent before
+  /// encryption was introduced).
+  final bool encrypted;
+
+  /// Encrypted, but this device cannot read it (yet): it has not been given the
+  /// key, or the ciphertext failed authentication. [content] is empty.
+  final bool locked;
+
   bool get isEdited => editedAt != null;
   bool get isDeleted => deletedAt != null;
 
@@ -90,6 +100,8 @@ class ChatMessage extends Equatable {
     bool? pending,
     bool? failed,
     bool? local,
+    bool? encrypted,
+    bool? locked,
   }) =>
       ChatMessage(
         id: id,
@@ -106,6 +118,8 @@ class ChatMessage extends Equatable {
         pending: pending ?? this.pending,
         failed: failed ?? this.failed,
         local: local ?? this.local,
+        encrypted: encrypted ?? this.encrypted,
+        locked: locked ?? this.locked,
       );
 
   @override
@@ -124,5 +138,7 @@ class ChatMessage extends Equatable {
         pending,
         failed,
         local,
+        encrypted,
+        locked,
       ];
 }

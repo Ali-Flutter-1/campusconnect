@@ -124,7 +124,8 @@ class _MessageActionsSheet extends StatelessWidget {
                   const MessageAction(MessageActionKind.reply),
                 ),
               ),
-            if (actionable && isMine)
+            // A locked message has no text on this device to edit or copy.
+            if (actionable && isMine && !message.locked)
               _ActionTile(
                 icon: LucideIcons.pencil,
                 label: 'Edit',
@@ -133,7 +134,7 @@ class _MessageActionsSheet extends StatelessWidget {
                   const MessageAction(MessageActionKind.edit),
                 ),
               ),
-            if (actionable)
+            if (actionable && !message.locked)
               _ActionTile(
                 icon: LucideIcons.copy,
                 label: 'Copy text',

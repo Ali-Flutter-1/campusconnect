@@ -25,8 +25,12 @@ class ChatSendHandler implements OutboxHandler {
       replyToId: payload[kReplyToId] as String?,
     );
     return result.fold(
-      (failure) =>
-          failure is NetworkFailure ? SyncOutcome.retry : SyncOutcome.fail,
+      // No key yet is temporary too: the message stays queued (clock showing)
+      // until another member's device shares the room key, then the ChatBloc
+      // flushes the queue again.
+      (failure) => failure is NetworkFailure || failure is EncryptionFailure
+          ? SyncOutcome.retry
+          : SyncOutcome.fail,
       (_) => SyncOutcome.success,
     );
   }

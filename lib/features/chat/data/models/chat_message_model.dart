@@ -14,6 +14,7 @@ class ChatMessageModel extends ChatMessage {
     super.editedAt,
     super.deletedAt,
     super.reactions,
+    super.encrypted,
   });
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
@@ -38,13 +39,17 @@ class ChatMessageModel extends ChatMessage {
           : null,
       editedAt: _time(json['edited_at']),
       deletedAt: _time(json['deleted_at']),
+      // Ciphertext is decrypted by the data source, which fills in content.
+      encrypted: json['ciphertext'] != null,
     );
   }
 
   static DateTime? _time(Object? value) =>
       value is String ? DateTime.tryParse(value)?.toLocal() : null;
 
-  /// Columns to request, including the embedded parent for reply previews.
-  static const String columns =
-      '*, reply_to:reply_to_id (id, sender_name, content, deleted_at)';
+  /// Columns to request, including the embedded parent for reply previews
+  /// (with what it takes to decrypt it).
+  static const String columns = '*, reply_to:reply_to_id '
+      '(id, sender_id, sender_name, content, deleted_at, '
+      'ciphertext, nonce, key_epoch, sender_device_id)';
 }
